@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><script>try{document.documentElement.dataset.mode=localStorage.getItem("mode")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Route Planner</title><style>
+:root{--bg:#f8f9ff;--card:#fff;--text:#12142b;--muted:#555a78;--line:#dfe2f5}
+:root[data-mode="dark"]{--bg:#0b0f24;--card:#171d3b;--text:#eef0ff;--muted:#a9aecf;--line:#2a3160}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:28px;max-width:980px;margin:auto;line-height:1.5}
+h1{color:var(--text);margin-bottom:6px}h2{color:var(--text);font-size:1.2rem;margin-bottom:12px}
+a{color:var(--text)}p.sub{color:var(--muted);margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--muted);background:var(--bg);color:var(--text)}
+button{margin-top:14px;padding:10px 24px;border:0;border-radius:30px;background:var(--text);color:var(--bg);font-weight:700;cursor:pointer}
+table{border-collapse:collapse;margin-top:14px;text-align:center}td,th{border:1px solid var(--line);padding:6px 10px;min-width:34px}
+.scroll{overflow-x:auto}.fault{background:var(--line)}.hit{background:transparent}
+.stat{margin-top:12px;font-weight:700}
+</style></head><body>
+<p><a href="../../index.html">&larr; Back to Portfolio</a></p>
+<h1>Campus Route Planner</h1>
+<p class="sub">Data Structures course project: weighted graph, Dijkstra with a binary min-heap, and Trie autocomplete. Sample campus map.</p>
+<div class="card"><label>From</label><input id="from" list="sf" value="Main Gate"><datalist id="sf"></datalist>
+<label>To</label><input id="to" list="st" value="Computer Lab"><datalist id="st"></datalist>
+<button onclick="find()">Find Shortest Path</button><p class="stat" id="out"></p></div>
+<div class="card"><svg id="map" viewBox="0 0 900 420" width="100%"></svg></div>
+<script src="logic.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const P={'Main Gate':[70,210],'Admin Block':[230,90],'Cafeteria':[230,330],'Library':[430,90],'Auditorium':[430,330],'Science Block':[640,90],'Sports Ground':[640,330],'Computer Lab':[820,210]};
+const E=[['Main Gate','Admin Block',120],['Main Gate','Cafeteria',150],['Admin Block','Library',100],['Admin Block','Cafeteria',90],['Cafeteria','Auditorium',110],['Library','Auditorium',130],['Library','Science Block',140],['Auditorium','Sports Ground',100],['Science Block','Computer Lab',80],['Sports Ground','Computer Lab',190],['Library','Sports Ground',200]];
+const G=buildGraph(E),T=new Trie();Object.keys(P).forEach(n=>T.insert(n));
+function suggest(i,l){$(l).innerHTML=T.startsWith($(i).value).map(n=>`<option value="${n}">`).join('');}
+$('from').oninput=()=>suggest('from','sf');$('to').oninput=()=>suggest('to','st');
+function draw(path){
+  const on=(a,b)=>path.some((n,i)=>i&&((path[i-1]===a&&n===b)||(path[i-1]===b&&n===a)));
+  $('map').innerHTML=E.map(([a,b,w])=>{const[x,y]=P[a],[u,v]=P[b];return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${on(a,b)?'var(--text)':'var(--line)'}" stroke-width="${on(a,b)?6:2}"/><text x="${(x+u)/2}" y="${(y+v)/2-6}" fill="var(--muted)" font-size="14" text-anchor="middle">${w}m</text>`}).join('')+
+  Object.entries(P).map(([n,[x,y]])=>`<circle cx="${x}" cy="${y}" r="14" fill="${path.includes(n)?'var(--text)':'var(--muted)'}"/><text x="${x}" y="${y+34}" fill="var(--text)" font-size="15" text-anchor="middle">${n}</text>`).join('');
+}
+function find(){
+  const a=$('from').value,b=$('to').value;
+  if(!P[a]||!P[b]){$('out').textContent='Choose a location from the suggestions.';return;}
+  const r=dijkstra(G,a,b);draw(r.path);$('out').textContent=`${r.path.join(' → ')} (${r.distance} m)`;
+}
+suggest('from','sf');suggest('to','st');find();
+</script></body></html>

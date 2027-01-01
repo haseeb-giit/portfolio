@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><script>try{document.documentElement.dataset.mode=localStorage.getItem("mode")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Management Simulator</title><style>
+:root{--bg:#f8f9ff;--card:#fff;--text:#12142b;--muted:#555a78;--line:#dfe2f5}
+:root[data-mode="dark"]{--bg:#0b0f24;--card:#171d3b;--text:#eef0ff;--muted:#a9aecf;--line:#2a3160}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:28px;max-width:980px;margin:auto;line-height:1.5}
+h1{color:var(--text);margin-bottom:6px}h2{color:var(--text);font-size:1.2rem;margin-bottom:12px}
+a{color:var(--text)}p.sub{color:var(--muted);margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 4px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--muted);background:var(--bg);color:var(--text)}
+button{margin-top:14px;padding:10px 24px;border:0;border-radius:30px;background:var(--text);color:var(--bg);font-weight:700;cursor:pointer}
+table{border-collapse:collapse;margin-top:14px;text-align:center}td,th{border:1px solid var(--line);padding:6px 10px;min-width:34px}
+.scroll{overflow-x:auto}.fault{background:var(--line)}.hit{background:transparent}
+.stat{margin-top:12px;font-weight:700}
+</style></head><body>
+<p><a href="../../index.html">&larr; Back to Portfolio</a></p>
+<h1>Memory Management Simulator</h1>
+<p class="sub">Operating Systems course project: page replacement and memory allocation.</p>
+<div class="card"><h2>Page Replacement</h2>
+<label>Reference string</label><input id="refs" value="7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1">
+<label>Frames</label><input id="n" type="number" min="1" max="10" value="3">
+<label>Algorithm</label><select id="algo"><option>FIFO</option><option selected>LRU</option><option value="OPT">Optimal</option></select>
+<button onclick="runPaging()">Simulate</button><div id="pout" class="scroll"></div></div>
+<div class="card"><h2>Memory Allocation</h2>
+<label>Free blocks (KB)</label><input id="blocks" value="100,500,200,300,600">
+<label>Processes (KB)</label><input id="procs" value="212,417,112,426">
+<label>Strategy</label><select id="fit"><option value="first">First Fit</option><option value="best" selected>Best Fit</option><option value="worst">Worst Fit</option></select>
+<button onclick="runAlloc()">Allocate</button><div id="aout" class="scroll"></div></div>
+<script src="logic.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const nums=id=>$(id).value.split(/[\s,]+/).filter(Boolean).map(Number);
+const valid=a=>a.length>0&&a.every(x=>Number.isInteger(x)&&x>=0);
+function runPaging(){
+  const refs=nums('refs'),n=Number($('n').value);
+  if(!valid(refs)||!Number.isInteger(n)||n<1||n>10){$('pout').textContent='Enter whole numbers; frames must be 1 to 10.';return;}
+  const r=paging(refs,n,$('algo').value);
+  let h='<table><tr><th>Page</th>'+r.steps.map(s=>`<th>${s.page}</th>`).join('')+'</tr>';
+  for(let f=0;f<n;f++)h+=`<tr><th>F${f+1}</th>`+r.steps.map(s=>`<td>${s.frames[f]??'-'}</td>`).join('')+'</tr>';
+  h+='<tr><th></th>'+r.steps.map(s=>`<td class="${s.hit?'hit':'fault'}">${s.hit?'H':'F'}</td>`).join('')+'</tr></table>';
+  $('pout').innerHTML=h+`<p class="stat">Faults: ${r.faults} | Hits: ${r.hits} | Hit ratio: ${(r.hits/refs.length*100).toFixed(1)}%</p>`;
+}
+function runAlloc(){
+  const b=nums('blocks'),p=nums('procs');
+  if(!valid(b)||!valid(p)){$('aout').textContent='Enter whole numbers separated by commas.';return;}
+  $('aout').innerHTML='<table><tr><th>Process</th><th>Size</th><th>Block</th><th>Left in block</th></tr>'+
+  allocate(b,p,$('fit').value).map((r,i)=>`<tr class="${r.block<0?'fault':''}"><td>P${i+1}</td><td>${r.size}</td><td>${r.block<0?'Not allocated':'B'+(r.block+1)}</td><td>${r.left??'-'}</td></tr>`).join('')+'</table>';
+}
+runPaging();runAlloc();
+</script></body></html>
